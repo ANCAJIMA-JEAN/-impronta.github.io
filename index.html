@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Impronta de oídio</title>
+<meta name="claude:search" content="Tablero interactivo de improntas de oídio en hojas. Se filtra por una o varias semanas, sector y módulo, y muestra por parcela el porcentaje de hojas con esporas activas en rojo e inactivas en azul, con tiras de diez hojas, matriz semanal y comparación por sector. El botón Zonas críticas lista las parcelas con 30% o más de activas. Tiene modo claro y oscuro. Dashboard fitosanitario de laboratorio.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#000);--card:light-dark(#f3f6f1,#131715);--ink:light-dark(#11261c,#e9f1ec);--mut:light-dark(#50635a,#a3b5ab);--line:light-dark(#d5ded6,#2c3530);--act:light-dark(#d92b2b,#ee5a52);--ina:light-dark(#1f5fd6,#4a86ee);--actT:light-dark(#c01f1f,#ff8a83);--inaT:light-dark(#1a51ba,#8db5ff);--gap:light-dark(#c9d1cb,#40534a);--deep:light-dark(#143b2a,#0b2118);--sel:light-dark(#143b2a,#d7eadd);--selT:light-dark(#fff,#000)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-modo=light][data-modo]{color-scheme:light}:root[data-modo=dark][data-modo]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,"Segoe UI",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+.w{max-width:1240px;margin:auto;padding-inline:clamp(16px,4vw,40px)}
+h1,h2,h3,p{margin:0}h2{font-size:24px;line-height:1.15;font-weight:700}
+button,select{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid light-dark(#e0a100,#ffd257);outline-offset:2px}
+.a{color:var(--actT);font-weight:700}.i{color:var(--inaT);font-weight:700}
+.chip{min-height:44px;padding:8px 15px;border:1px solid var(--line);border-radius:22px;background:var(--bg);font-weight:600;transition:background .15s}
+.chip:hover{border-color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--sel);color:var(--selT);border-color:var(--sel)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style><script>try{const m=localStorage.getItem('impronta-oidio-modo');if(m==='light'||m==='dark')document.documentElement.dataset.modo=m}catch{}</script></head><body class="fuera">
+<style>
+body.fuera>:not(#login){display:none!important}body:not(.fuera)>#login{display:none}
+#login{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px 16px;background:#143b2a}
+#login form{width:100%;max-width:400px;background:var(--bg);border-radius:18px;padding:32px 28px}
+#login h1{font-size:34px}#login p{margin-top:8px;color:var(--mut)}
+#login label{display:block;margin:22px 0 6px;font-weight:600}
+#login input{width:100%;height:56px;padding:0 16px;font:inherit;font-size:24px;font-weight:600;letter-spacing:.08em;color:inherit;background:var(--card);border:1px solid var(--mut);border-radius:12px}
+#login button{width:100%;min-height:52px;margin-top:14px;border:0;border-radius:12px;background:var(--sel);color:var(--selT);font-weight:700}
+#login button:disabled{opacity:.6;cursor:default}
+#login #lm{min-height:24px;margin-top:12px;color:var(--ink);font-weight:600}#login #lm.mal{color:var(--actT)}
+#login #lp{font-size:14px}
+.yo{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;font-weight:600}.yo b{font-weight:800;overflow-wrap:anywhere}
+.yo button{min-height:44px;padding:6px 16px;border:1px solid #fff8;border-radius:22px;background:none;color:#fff;font-weight:600}.yo button:hover{background:#fff3}
+</style>
+<section id="login"><form novalidate><h1>Impronta de oídio</h1><p>Ingresa tu clave para ver los datos.</p><label for="dni">CLAVE</label><input id="dni" inputmode="numeric" autocomplete="off" maxlength="8" aria-describedby="lm" required><button>Ingresar</button><p id="lm" role="status"></p><p id="lp">Cada ingreso queda registrado con tu nombre, la fecha y la hora.</p></form></section>
+
+<style>
+header{background:var(--deep);color:#fff;position:relative;overflow:hidden}
+header .w{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px;align-items:end;padding-block:16px 30px}
+header>svg{position:absolute;right:-60px;top:-90px;width:620px;height:520px}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;font-weight:800}
+#find{margin-top:12px;font-size:17px;max-width:46ch;color:#dcebe2}
+.kpi{display:grid;grid-template-columns:1fr 1fr;gap:3px;border-radius:14px;overflow:hidden}
+.kpi div{padding:16px 20px;color:#fff}.kpi b{display:block;font-size:clamp(38px,5.5vw,60px);line-height:1;font-weight:800}
+.kpi div:first-child{background:#c92626}.kpi div:last-child{background:#1f5fd6}
+#upd{margin-top:10px;font-size:15px;font-weight:600}#scope{margin-top:10px;font-size:15px;color:#dcebe2}
+.barra{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 16px}
+.apa{display:flex;align-items:center;gap:12px;font-weight:600;margin-left:auto}
+#zbtn{min-height:48px;padding:6px 8px 6px 18px;border:0;border-radius:26px;background:#fff;color:#a51616;font-weight:700;display:flex;align-items:center;gap:10px;transition:background .15s}
+#zbtn:hover{background:#ffe3e0}#zbtn b{min-width:34px;height:34px;padding:0 9px;border-radius:17px;background:#c92626;color:#fff;display:grid;place-items:center}
+.apa div{display:flex;gap:4px;padding:4px;border-radius:28px;background:#0009}
+.apa button{width:44px;height:44px;border:0;border-radius:50%;background:none;color:#fff;display:grid;place-items:center;transition:background .15s}
+.apa button:hover{background:#fff3}.apa button[aria-pressed=true]{background:#fff;color:#143b2a}
+.apa svg{width:22px;height:22px;pointer-events:none}
+@media(max-width:680px){header .w{grid-template-columns:minmax(0,1fr);padding-block:14px 22px}header>svg{opacity:.55}}
+</style>
+<header>
+<svg viewBox="0 0 620 520" aria-hidden="true"><defs><linearGradient id="lg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#3a8757"/><stop offset="1" stop-color="#22613f"/></linearGradient><filter id="bl"><feGaussianBlur stdDeviation="5"/></filter></defs>
+<path d="M40 470C20 250 190 40 600 60 600 330 370 520 40 470Z" fill="url(#lg)"/><path d="M40 470C230 400 430 250 600 60 600 330 370 520 40 470Z" fill="#1b5236" opacity=".6"/>
+<g fill="none" stroke="#74b58c" stroke-width="3" opacity=".7"><path d="M40 470C230 400 430 250 600 60" stroke-width="5"/><path d="M190 392C170 300 190 230 230 170M300 318C290 240 320 170 370 110M410 228C410 170 440 120 480 80M190 392C270 420 340 415 410 390M300 318C380 340 450 325 510 285M410 228C470 240 530 220 575 180"/></g>
+<g fill="#f2f7f0" opacity=".16" filter="url(#bl)"><ellipse cx="250" cy="250" rx="34" ry="24"/><ellipse cx="395" cy="160" rx="26" ry="19"/><ellipse cx="370" cy="360" rx="38" ry="22"/><ellipse cx="490" cy="220" rx="24" ry="20"/><ellipse cx="140" cy="370" rx="22" ry="17"/></g></svg>
+<div class="w"><div class="barra"><div class="yo"><span>Hola, <b id="yo"></b></span><button id="salir">Salir</button></div><button id="zbtn"><span>Zonas críticas</span><b id="zn"></b></button><section class="apa" aria-labelledby="apal"><span id="apal">Apariencia</span><div id="modo" role="group" aria-labelledby="apal"><button data-m="light" aria-label="Fondo blanco" title="Fondo blanco"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg></button><button data-m="dark" aria-label="Fondo negro" title="Fondo negro"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.5 14.6A9 9 0 0 1 9.4 3.5a9 9 0 1 0 11.1 11.1Z"/></svg></button></div></section></div><div><h1>Impronta de oídio</h1><p id="find" aria-live="polite"></p><p id="upd"></p></div>
+<div><div class="kpi"><div><b id="kA"></b>esporas activas</div><div><b id="kI"></b>esporas inactivas</div></div><p id="scope"></p></div></div>
+</header>
+
+<style>
+.filt{background:var(--card);border-bottom:1px solid var(--line);padding-block:22px 18px}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;align-items:end;margin-bottom:14px}
+.top p,.note{color:var(--mut);font-size:15px;max-width:70ch}
+#tl{display:flex;gap:3px;padding:4px 4px 8px;user-select:none}
+#tl button{flex:1 0 24px;border:0;background:none;padding:4px 2px;border-radius:6px;display:flex;flex-direction:column;gap:3px;align-items:stretch;font-size:13px;line-height:1.2;text-align:center}
+#tl .col{height:112px;border-radius:4px;overflow:hidden;display:flex;flex-direction:column-reverse;gap:2px;transition:opacity .15s}
+#tl .col i{display:block;transition:height .35s}
+#tl button:hover{background:var(--line)}
+#tl.has button[aria-pressed=false] .col{opacity:.32}
+#tl button[aria-pressed=true]{background:var(--sel);color:var(--selT)}#tl button[aria-pressed=true] .v{color:inherit}
+#tl button:disabled{cursor:default;color:var(--mut);background:none}#tl button:disabled .col{background:repeating-linear-gradient(135deg,var(--line) 0 2px,transparent 2px 7px)}
+.f3{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 16px;align-items:center;margin-top:14px}
+.f3>span{font-weight:700}
+@media(max-width:560px){.f3{grid-template-columns:minmax(0,1fr);gap:6px}.f3>div{margin-bottom:8px}}
+</style>
+<section class="filt"><div class="w">
+<div class="top"><div><h2 id="tlh">Elige las semanas</h2><p>Haz clic en una o en varias, o arrastra para marcar un rango. Vuelve a hacer clic para quitarla. Sobre cada barra, el % de activas.</p></div><div class="row" id="years" role="group" aria-label="Año"></div></div>
+<div class="scroll" id="tls"><div id="tl" role="group" aria-labelledby="tlh"></div></div>
+<div class="f3"><span>Semanas</span><div class="row" id="quick"><button class="chip" data-q="1">Última</button><button class="chip" data-q="4">Últimas 4</button><button class="chip" data-q="8">Últimas 8</button><button class="chip" data-q="0">Todo el año</button></div>
+<span>Sector</span><div class="row" id="secs" role="group" aria-label="Sector"></div>
+<span>Módulo</span><div class="row" id="mods" role="group" aria-label="Módulo"></div></div>
+</div></section>
+
+<style>
+.sum{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px 48px;padding-block:34px}
+.sum h2{margin-bottom:12px}
+.br{display:grid;grid-template-columns:92px minmax(0,1fr) 118px;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-weight:600}
+.br span:last-child{text-align:right;white-space:nowrap}
+.bar{display:flex;gap:2px;height:20px;border-radius:4px;overflow:hidden;background:var(--line)}.bar i{display:block;transition:width .35s}
+@media(max-width:760px){.sum{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>
+#zonas-criticas{background:light-dark(#fdecea,#260c0b);border-bottom:1px solid var(--line);padding-block:30px 34px;scroll-margin-top:0}
+#zonas-criticas h2:focus{outline:0}
+#zs{margin-top:6px;max-width:75ch}
+#zl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr));gap:14px;margin-top:18px}#zl:empty{display:none}
+.z{background:var(--bg);border-radius:14px;padding:16px 18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-content:start}
+.z h3{font-size:20px;line-height:1.2;font-weight:700}.z>b{grid-row:span 2;font-size:38px;line-height:1;font-weight:800;color:var(--actT);text-align:right}.z>b small{display:block;font-size:14px;font-weight:600;margin-top:4px;color:var(--mut)}
+.z p{font-size:15px;color:var(--mut)}.z .full{grid-column:1/-1}
+.z .st{margin-top:8px;padding-top:10px;border-top:1px solid var(--line);color:var(--ink);font-weight:600}
+.z .st.on{color:var(--actT);font-weight:700}
+</style>
+<section id="zonas-criticas"><div class="w"><h2 tabindex="-1" id="zh">Zonas críticas</h2><p id="zs"></p><div id="zl"></div></div></section>
+<main class="w"><div class="sum"><section><h2>Por sector</h2><div id="bySec"></div></section><section><h2>Parcelas con más esporas activas</h2><div id="byPar"></div></section></div>
+
+<style>
+.head{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;align-items:center;padding-top:26px;border-top:1px solid var(--line)}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:15px;margin:10px 0 18px}.key i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:6px;vertical-align:-2px}
+.sec{margin:26px 0 12px;font-size:20px;font-weight:700}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:14px}
+.card{background:var(--card);border-radius:14px;padding:16px 18px}
+.card h3{font-size:20px;font-weight:700;line-height:1.2}.card h3+p{color:var(--mut);font-size:14px;margin-bottom:8px}
+.lf{display:grid;grid-template-columns:62px minmax(0,1fr) 46px 50px;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:15px}
+.lf b{text-align:right}.lf small{grid-column:2/-1;font-size:13px;color:var(--mut);margin-top:-4px}
+.leaf{height:32px;width:100%;max-width:210px;background:linear-gradient(90deg,var(--act) var(--p),var(--ina) var(--p) var(--q),var(--gap) var(--q));-webkit-mask:var(--m) 0 50%/10% 100% repeat-x;mask:var(--m) 0 50%/10% 100% repeat-x;--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 32' preserveAspectRatio='none'%3E%3Cpath d='M10 0C17 6 19 13 18 18 17 24 14 27 11 28V32H9V28C6 27 3 24 2 18 1 13 3 6 10 0Z'/%3E%3C/svg%3E")}
+#mx table{border-collapse:separate;border-spacing:3px;width:100%}
+#mx th{font-size:14px;font-weight:600;padding:4px 6px;white-space:nowrap;text-align:center}
+#mx th:first-child{position:sticky;left:0;background:var(--bg);text-align:left;z-index:1}
+#mx td{min-width:74px;padding:6px;background:var(--card);border-radius:6px;font-size:14px;text-align:center;white-space:nowrap}
+#mx td.no{background:none;color:var(--mut)}#mx .bar{height:12px;margin-bottom:4px;border-radius:3px}
+#mx .sh th{font-size:16px;font-weight:700;padding-top:14px}
+.emp{padding:40px 20px;text-align:center;background:var(--card);border-radius:14px}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--bg);padding:9px 12px;border-radius:8px;font-size:14px;line-height:1.4;max-width:250px;white-space:pre-line;display:none}
+</style>
+<div class="head"><h2>Cada parcela, semana por semana</h2><div class="row" id="view" role="group" aria-label="Vista"><button class="chip" data-v="h">Hojas</button><button class="chip" data-v="m">Matriz</button></div></div>
+<div class="key"><span><i style="background:var(--act)"></i>Activas</span><span><i style="background:var(--ina)"></i>Inactivas</span><span><i style="background:var(--gap)"></i>Sin registrar</span><span id="keyn">Cada hoja dibujada equivale al 10%</span></div>
+<div id="mx"></div>
+
+<style>
+.rev{margin-top:40px;padding-block:26px 50px;border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:30px 48px}
+.rev h2{margin-bottom:8px}label.ck{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600;margin:8px 0}.ck input{width:22px;height:22px;accent-color:var(--sel);flex:none}
+summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:600}
+.rev table{border-collapse:collapse;width:100%;font-size:14px}.rev th,.rev td{padding:7px 8px;text-align:left;border-top:1px solid var(--line);white-space:nowrap}
+#drop{border:2px dashed var(--line);border-radius:14px;padding:18px;margin-top:12px}#drop.on{border-color:var(--ina)}
+#file{position:absolute;opacity:0;width:1px;height:1px}#file:focus-visible+label{outline:3px solid #e0a100}
+#drop label{display:inline-flex;align-items:center;background:var(--sel);color:var(--selT);border-color:var(--sel);cursor:pointer}#msg{margin-top:10px;font-size:15px}
+@media(max-width:760px){.rev{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="rev"><section><h2 id="revh"></h2><p class="note">Se muestran tal como están en el Excel. Corrígelos allí para que se actualicen aquí.</p>
+<label class="ck"><input type="checkbox" id="ok">Dejar fuera los registros por revisar</label>
+<details><summary>Ver los registros</summary><div class="scroll"><table><thead><tr><th>Fila Excel</th><th>Semana</th><th>Sector</th><th>Parcela</th><th>Hojas</th><th>Activas</th><th>Inactivas</th><th>Suma</th></tr></thead><tbody id="revt"></tbody></table></div></details></section>
+<section><h2>Probar otro Excel</h2><p class="note">Úsalo para revisar un archivo antes de que llegue al sitio. Se lee en tu navegador, solo tú lo ves y se reemplaza cuando el sitio recibe datos nuevos.</p>
+<div id="drop"><input type="file" id="file" accept=".xlsx,.xls"><label for="file" class="chip">Elegir Excel</label> <button class="chip" id="orig" hidden>Volver a los datos del sitio</button><p id="msg" aria-live="polite"></p></div></section></div>
+</main><div id="tip"></div>
+
+<script>
+function iniciar(DATOS){const BASE=DATOS.filas;
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const KEY='impronta-oidio-excel';
+const wk=s=>{const[y,m,d]=s.split('-').map(Number),t=new Date(Date.UTC(y,m-1,d));t.setUTCDate(t.getUTCDate()+4-(t.getUTCDay()||7));const Y=t.getUTCFullYear();return[Y,Math.ceil(((t-Date.UTC(Y,0,1))/864e5+1)/7)]};
+const mk=rows=>rows.map((r,x)=>{const[y,w]=wk(r[0]),s=Math.round((r[5]+r[6])*10)/10;return{d:r[0],s:r[1],p:r[2],m:r[3],n:r[4],a:r[5],i:r[6],v:r[7],x:r[8]||x+2,y,w,k:y*100+w,sum:s,bad:s!==100||!r[4]}});
+let D,weeks,S={y:0,wk:new Set(),sec:new Set(),mod:new Set(),view:null,ok:false};
+const mean=(r,f)=>r.reduce((t,o)=>t+o[f],0)/r.length,pc=v=>(Math.round(v*10)/10)+'%';
+const lab=k=>'S'+k%100,labY=k=>lab(k)+' '+Math.floor(k/100);
+const uniq=a=>[...new Set(a)];
+const last=(n)=>new Set(weeks.slice(-n));
+function load(rows){D=mk(rows);weeks=uniq(D.map(r=>r.k)).sort((a,b)=>a-b);S.y=Math.floor(weeks.at(-1)/100);S.wk=last(4);S.sec.clear();S.mod.clear();S.view=null;draw(true)}
+const base=()=>D.filter(r=>(!S.sec.size||S.sec.has(r.s))&&(!S.mod.size||S.mod.has(r.m))&&(!S.ok||!r.bad));
+const agg=(rows,key)=>{const m=new Map;for(const r of rows){const k=key(r);m.has(k)?m.get(k).push(r):m.set(k,[r])}return m};
+const bar=(a,i)=>`<div class="bar"><i style="width:${a}%;background:var(--act)"></i><i style="width:${Math.min(i,100-a)}%;background:var(--ina)"></i></div>`;
+const tip=r=>esc(`${r.s} · Parcela ${r.p} · Módulo ${r.m}\n${labY(r.k)} · ${r.d.split('-').reverse().join('/')}\nActivas ${pc(r.a)} · Inactivas ${pc(r.i)}\n${r.n} hojas evaluadas${r.v?'\nVariedad '+r.v:''}${r.bad?'\nPor revisar: '+(r.sum!==100?'suma '+pc(r.sum):'0 hojas'):''}`);
+const chips=(el,vals,set,name)=>{el.innerHTML=`<button class="chip" data-x="" aria-pressed="${!set.size}">Todos</button>`+vals.map(v=>`<button class="chip" data-x="${esc(v)}" aria-pressed="${set.has(v)}">${esc(v)}</button>`).join('')};
+function draw(center){
+ const B=base(),all=!S.wk.size,sel=B.filter(r=>all?r.y===S.y:S.wk.has(r.k));
+ // filtros
+ $('years').innerHTML=uniq(weeks.map(k=>Math.floor(k/100))).map(y=>`<button class="chip" data-y="${y}" aria-pressed="${y===S.y}">${y}</button>`).join('');
+ chips($('secs'),uniq(D.map(r=>r.s)).sort(),S.sec);chips($('mods'),uniq(D.map(r=>r.m)).sort(),S.mod);
+ const byW=agg(B,r=>r.k),n=Math.max(52,...weeks.filter(k=>Math.floor(k/100)===S.y).map(k=>k%100));
+ $('tl').className=S.wk.size?'has':'';
+ const foc=document.activeElement?.dataset?.k;
+ $('tl').innerHTML=Array.from({length:n},(_,j)=>{const k=S.y*100+j+1,r=byW.get(k);if(!r)return`<button disabled aria-label="Semana ${j+1}, sin evaluación"><span>&nbsp;</span><span class="col"></span><span>${j+1}</span></button>`;
+  const a=mean(r,'a'),i=mean(r,'i');return`<button data-k="${k}" aria-pressed="${S.wk.has(k)}" aria-label="Semana ${j+1}: ${pc(a)} activas, ${pc(i)} inactivas" data-t="${esc(`Semana ${j+1} de ${S.y}\nActivas ${pc(a)} · Inactivas ${pc(i)}\n${r.length} parcelas evaluadas`)}"><span class="v a">${Math.round(a)}</span><span class="col"><i style="height:${a}%;background:var(--act)"></i><i style="height:${Math.min(i,100-a)}%;background:var(--ina)"></i></span><span>${j+1}</span></button>`}).join('');
+ if(foc)$('tl').querySelector(`[data-k="${foc}"]`)?.focus({preventScroll:true});
+ if(center){const c=[...$('tl').querySelectorAll('[aria-pressed=true]')].at(-1);if(c)$('tls').scrollLeft=c.offsetLeft-$('tls').clientWidth+90}
+ const same=(a,b)=>a.size===b.size&&[...a].every(x=>b.has(x));
+ for(const b of $('quick').children){const q=+b.dataset.q;b.setAttribute('aria-pressed',q?same(S.wk,last(q)):all)}
+ // resumen
+ const ks=uniq(sel.map(r=>r.k)).sort((a,b)=>a-b),pars=agg(sel,r=>r.s+'|'+r.p);
+ const per=all?`Todo ${S.y}`:[...S.wk].length>6?`${S.wk.size} semanas elegidas`:[...agg([...S.wk].sort((a,b)=>a-b).map(k=>({k})),o=>Math.floor(o.k/100))].map(([y,o])=>o.map(x=>lab(x.k)).join(', ')+' de '+y).join('; ');
+ $('kA').textContent=sel.length?pc(mean(sel,'a')):'–';$('kI').textContent=sel.length?pc(mean(sel,'i')):'–';
+ const nb=sel.filter(r=>r.bad).length;
+ $('scope').textContent=`${per}. Promedio de ${sel.length} registros en ${pars.size} parcelas.`+(nb?` ${nb} por revisar${sel.some(r=>r.sum!==100)?', por eso puede no sumar 100%':''}.`:'');
+ const rank=[...pars.values()].map(r=>({r,a:mean(r,'a'),i:mean(r,'i')})).sort((x,y)=>y.a-x.a);
+ const tie=rank.filter(o=>rank[0].a-o.a<.05),nm=o=>`${o.r[0].p} de ${o.r[0].s}`,av=ks.length>1?' en promedio':'';
+ $('find').textContent=!sel.length?'No hay evaluaciones con estos filtros.':rank[0].a?(tie.length>3?`${tie.length} parcelas comparten el valor más alto de esporas activas: ${pc(rank[0].a)}${av}.`:tie.length>1?`Las parcelas ${tie.slice(0,-1).map(nm).join(', ')} y ${nm(tie.at(-1))} tienen la mayor presencia de esporas activas: ${pc(rank[0].a)} de sus hojas${av}.`:`La parcela ${nm(rank[0])} tiene la mayor presencia de esporas activas: ${pc(rank[0].a)} de sus hojas${av}.`):'Ninguna parcela presenta esporas activas en esta selección.';
+ const line=(l,a,i)=>`<div class="br"><span>${esc(l)}</span>${bar(a,i)}<span><span class="a">${pc(a)}</span> <span class="i">${pc(i)}</span></span></div>`;
+ const none='<p class="note">Sin datos para estos filtros.</p>';
+ $('bySec').innerHTML=[...agg(sel,r=>r.s)].sort((a,b)=>a[0]<b[0]?-1:1).map(([s,r])=>line(s,mean(r,'a'),mean(r,'i'))).join('')||none;
+ $('byPar').innerHTML=rank.filter(o=>o.a>0).slice(0,6).map(o=>line(o.r[0].s+' · '+o.r[0].p,o.a,o.i)).join('')||(sel.length?'<p class="note">Todas las parcelas están sin esporas activas.</p>':none);
+ // zonas criticas: cada registro con 30% o mas de activas
+ const Z=[...agg(sel.filter(r=>r.a>=30),r=>r.s+'|'+r.p).values()].map(r=>{r.sort((a,b)=>b.k-a.k);const c=r[0],top=r.reduce((m,o)=>o.a>m.a?o:m),u=D.filter(o=>o.s===c.s&&o.p===c.p&&(!S.ok||!o.bad)).reduce((m,o)=>o.k>m.k?o:m);return{r,c,top,u,rec:u.k>=(weeks.at(-2)??0),on:u.a>=30}}).sort((x,y)=>(y.on&&y.rec)-(x.on&&x.rec)||y.top.a-x.top.a||y.top.k-x.top.k);
+ $('zn').textContent=Z.length;$('zbtn').setAttribute('aria-label',`Zonas críticas: ${Z.length} parcelas con 30% o más de esporas activas`);
+ const zon=Z.filter(z=>z.on&&z.rec).length,sg=n=>n===1?'parcela':'parcelas';
+ $('zs').textContent=!sel.length?'No hay evaluaciones con estos filtros.':(Z.length?`${Z.length} ${sg(Z.length)} con 30% o más de hojas con esporas activas en ${all?'todo '+S.y:S.wk.size===1?'la semana elegida':'alguna de las semanas elegidas'}. `:'Ninguna parcela llega al 30% de hojas con esporas activas en las semanas elegidas. ')+(Z.length?(zon?`${zon} ${zon===1?'sigue':'siguen'} en ese nivel según su evaluación más reciente.`:'Ninguna sigue en ese nivel según su evaluación más reciente.'):'');
+ $('zl').innerHTML=Z.map(({r,c,top,u,rec,on})=>{const ya=k=>Math.floor(k/100)===Math.floor(weeks.at(-1)/100)?lab(k):labY(k),l=r.slice(0,6).map(o=>`${ya(o.k)} (${pc(o.a)})`).join(', ')+(r.length>6?` y ${r.length-6} más`:'');
+  const st=u===top&&rec?'Es su última evaluación: requiere atención':rec?(on?`Sigue crítica: ${pc(u.a)} en ${ya(u.k)}`:`Bajó a ${pc(u.a)} en ${ya(u.k)}`):`Sin evaluación reciente. La última fue ${pc(u.a)} en ${ya(u.k)}`;
+  return`<article class="z"><h3>${esc(c.s)} · Parcela ${esc(c.p)}</h3><b>${pc(top.a)}<small>${ya(top.k)}</small></b><p>Módulo ${esc(c.m)}${c.v?' · '+esc(c.v):''}</p><div class="leaf full" style="--p:${top.a}%;--q:${Math.min(100,top.a+top.i)}%"></div><p class="full">${r.length===1?'Semana crítica':r.length+' semanas críticas'}: ${l}</p><p class="full st${on&&rec?' on':''}">${st}${u.bad?' (dato por revisar)':''}</p></article>`}).join('');
+ // detalle
+ const v=S.view||(ks.length>8?'m':'h');for(const b of $('view').children)b.setAttribute('aria-pressed',b.dataset.v===v);
+ $('keyn').hidden=v==='m';
+ const G=[...agg(sel,r=>r.s)].sort((a,b)=>a[0]<b[0]?-1:1).map(([s,r])=>[s,[...agg(r,o=>o.p)].sort((a,b)=>a[0].localeCompare(b[0],'es',{numeric:true}))]);
+ const multiY=uniq(ks.map(k=>Math.floor(k/100))).length>1,wl=k=>multiY?`${lab(k)} ’${String(Math.floor(k/100)).slice(2)}`:lab(k);
+ if(!sel.length)$('mx').innerHTML='<p class="emp">No hay evaluaciones con estos filtros. Prueba con otra semana o elige “Todos” en sector y módulo.</p>';
+ else if(v==='h')$('mx').innerHTML=G.map(([s,ps])=>`<h3 class="sec">Sector ${esc(s)}</h3><div class="cards">`+ps.map(([p,r])=>{const va=uniq(r.map(o=>o.v).filter(Boolean));
+  return`<article class="card"><h3>Parcela ${esc(p)}</h3><p>Módulo ${uniq(r.map(o=>o.m)).map(esc).join(', ')}${va.length?' · '+va.map(esc).join(', '):''}</p>`+r.slice().sort((a,b)=>b.k-a.k).map(o=>`<div class="lf" data-t="${tip(o)}"><span>${wl(o.k)}</span><div class="leaf" style="--p:${o.a}%;--q:${Math.min(100,o.a+o.i)}%"></div><b class="a">${pc(o.a)}</b><b class="i">${pc(o.i)}</b>${o.bad?`<small>Por revisar: ${o.sum!==100?'suma '+pc(o.sum):'figura con 0 hojas'}</small>`:''}</div>`).join('')+'</article>'}).join('')+'</div>').join('');
+ else $('mx').innerHTML=`<div class="scroll"><table><thead><tr><th>Parcela</th>${ks.map(k=>`<th>${wl(k)}</th>`).join('')}</tr></thead><tbody>`+G.map(([s,ps])=>`<tr class="sh"><th>${esc(s)}</th></tr>`+ps.map(([p,r])=>{const m=new Map(r.map(o=>[o.k,o]));return`<tr><th>${esc(p)}</th>`+ks.map(k=>{const o=m.get(k);return o?`<td data-t="${tip(o)}">${bar(o.a,o.i)}<span class="a">${pc(o.a)}</span> <span class="i">${pc(o.i)}</span>${o.bad?' *':''}</td>`:'<td class="no">–</td>'}).join('')+'</tr>'}).join('')).join('')+`</tbody></table></div>${nb?'<p class="note">* Registro por revisar</p>':''}`;
+ const bad=D.filter(r=>r.bad).sort((a,b)=>b.k-a.k);
+ $('revh').textContent=bad.length?`${bad.length} registros por revisar`:'Sin registros por revisar';
+ $('revt').innerHTML=bad.map(r=>`<tr><td>${esc(r.x)}</td><td>${labY(r.k)}</td><td>${esc(r.s)}</td><td>${esc(r.p)}</td><td>${esc(r.n)}</td><td>${pc(r.a)}</td><td>${pc(r.i)}</td><td>${pc(r.sum)}</td></tr>`).join('');
+}
+// apariencia: blanco o negro, recordada en este navegador
+const root=document.documentElement,mq=matchMedia('(prefers-color-scheme:dark)'),modo=()=>{const m=root.dataset.modo||root.dataset.theme||(mq.matches?'dark':'light');for(const b of $('modo').children)b.setAttribute('aria-pressed',b.dataset.m===m)};
+$('modo').onclick=e=>{const m=e.target.closest('button')?.dataset.m;if(!m)return;root.dataset.modo=m;try{localStorage.setItem('impronta-oidio-modo',m)}catch{}modo()};
+mq.addEventListener('change',modo);const temaObs=new MutationObserver(modo);temaObs.observe(root,{attributes:true,attributeFilter:['data-theme']});modo();
+$('zbtn').onclick=()=>{$('zonas-criticas').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});$('zh').focus({preventScroll:true})};
+$('years').onclick=e=>{const y=e.target.dataset.y;if(y){S.y=+y;draw();$('tls').scrollLeft=0}};
+$('quick').onclick=e=>{const q=e.target.dataset.q;if(q===undefined)return;if(+q){S.wk=last(+q);S.y=Math.floor(weeks.at(-1)/100)}else S.wk.clear();S.view=null;draw(true)};
+for(const[id,key,f]of[['secs','sec',String],['mods','mod',Number]])$(id).onclick=e=>{const x=e.target.dataset.x;if(x===undefined)return;const s=S[key],v=f(x);x===''?s.clear():s.has(v)?s.delete(v):s.add(v);draw();$(id).querySelector(`[data-x="${CSS.escape(x)}"]`)?.focus()};
+$('view').onclick=e=>{if(e.target.dataset.v){S.view=e.target.dataset.v;draw()}};
+$('ok').onchange=e=>{S.ok=e.target.checked;draw()};
+// clic o arrastre sobre las semanas
+let drag=null;const kOf=e=>+(e.target.closest?.('[data-k]')?.dataset.k||0);
+$('tl').addEventListener('pointerdown',e=>{const k=kOf(e);if(k&&e.pointerType==='mouse'&&!e.button)drag={k,was:new Set(S.wk),moved:false}});
+$('tl').addEventListener('pointerover',e=>{const k=kOf(e);if(!drag||!k||(k===drag.k&&!drag.moved))return;drag.moved=true;const[a,b]=[Math.min(k,drag.k),Math.max(k,drag.k)];S.wk=new Set([...drag.was,...weeks.filter(x=>x>=a&&x<=b)]);draw()});
+let skip=false;addEventListener('pointerup',()=>{if(drag?.moved){skip=true;setTimeout(()=>skip=false)}drag=null});
+$('tl').addEventListener('click',e=>{const k=kOf(e);if(!k||skip)return;S.wk.has(k)?S.wk.delete(k):S.wk.add(k);draw()});
+// detalle al pasar el cursor
+const T=$('tip');addEventListener('pointermove',e=>{const t=e.pointerType==='mouse'&&e.target.closest?.('[data-t]');if(!t){T.style.display='none';return}T.textContent=t.dataset.t;T.style.display='block';const r=T.getBoundingClientRect();T.style.left=Math.max(8,Math.min(e.clientX+14,innerWidth-r.width-8))+'px';T.style.top=(e.clientY+18+r.height>innerHeight?e.clientY-r.height-12:e.clientY+18)+'px'});
+// carga del Excel
+const lib=()=>window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=()=>no(Error('No se pudo cargar el lector de Excel. Revisa tu conexión a internet.'));document.head.append(s)});
+const norm=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+async function read(f){if(!f)return;$('msg').textContent='Leyendo el archivo…';try{await lib();const wb=XLSX.read(await f.arrayBuffer());let out=[],omit=0,found=false;
+ for(const sn of wb.SheetNames){const ws=wb.Sheets[sn],R=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,blankrows:true}),off=XLSX.utils.decode_range(ws['!ref']||'A1').s.r,h=R.findIndex(r=>r.some(c=>norm(c)==='fecha')&&r.some(c=>norm(c).startsWith('sector')));if(h<0)continue;found=true;
+  const H=Array.from(R[h],norm),c=t=>H.findIndex(x=>t(x)),C=[c(x=>x==='fecha'),c(x=>x.startsWith('sector')),c(x=>x==='parcela'),c(x=>x==='modulo'),c(x=>/^n.*hojas/.test(x)),c(x=>/\bactivas/.test(x)),c(x=>/inactivas/.test(x)),c(x=>x==='variedad')];
+  if(C.slice(0,7).some(x=>x<0))throw Error('Faltan columnas. Se necesitan: fecha, sector, parcela, módulo, n° de hojas, % activas y % inactivas.');
+  R.slice(h+1).forEach((r,j)=>{const g=n=>C[n]<0?undefined:r[C[n]];if(!r.some(x=>x!=null&&String(x).trim()))return;const o=typeof g(0)==='number'&&XLSX.SSF.parse_date_code(g(0)),a=g(5),i=g(6);
+   if(!o||!g(1)||g(2)==null||typeof a!=='number'||typeof i!=='number'){omit++;return}
+   const q=v=>Math.round(v*1000)/10;out.push([`${o.y}-${String(o.m).padStart(2,'0')}-${String(o.d).padStart(2,'0')}`,String(g(1)).trim(),String(+(+g(2)).toFixed(2)||g(2)),+g(3)||0,+g(4)||0,q(a),q(i),String(g(7)??'').trim().replace(/\s+/g,' ').toUpperCase(),off+h+j+2])});break}
+ if(!found)throw Error('No encontré una hoja con las columnas FECHA y SECTOR.');if(!out.length)throw Error('El archivo no tiene registros completos.');
+ load(out);pie(true);$('orig').hidden=false;$('msg').textContent=`${out.length} registros cargados, hasta la semana ${labY(weeks.at(-1))}.`+(omit?` ${omit} filas incompletas no se incluyeron.`:'');try{localStorage.setItem(KEY,JSON.stringify({de:DATOS.actualizado,filas:out}))}catch{}
+ }catch(e){$('msg').textContent=e.message||'No se pudo leer el archivo.'}}
+$('file').onchange=e=>{read(e.target.files[0]);e.target.value=''};
+const dz=$('drop');dz.ondragover=e=>{e.preventDefault();dz.classList.add('on')};dz.ondragleave=()=>dz.classList.remove('on');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('on');read(e.dataTransfer.files[0])};
+$('orig').onclick=()=>{try{localStorage.removeItem(KEY)}catch{}load(BASE);pie(false);$('orig').hidden=true;$('msg').textContent='Viendo otra vez los datos del sitio.'};
+const fecha=s=>{const m=/^(\d+)-(\d+)-(\d+)T(\d+:\d+)/.exec(s);return m?`${m[3]}/${m[2]}/${m[1]}, ${m[4]}`:''};
+const pie=mio=>$('upd').textContent=mio?'Viendo un Excel cargado solo en este navegador':DATOS.actualizado?'Datos actualizados el '+fecha(DATOS.actualizado):'';
+// un Excel cargado a mano deja de usarse cuando el sitio recibe datos mas nuevos
+let saved=null;try{const g=JSON.parse(localStorage.getItem(KEY));if(g?.de===DATOS.actualizado)saved=g.filas;else localStorage.removeItem(KEY)}catch{}
+if(!BASE.length&&!saved?.length){$('find').textContent='No se encontraron los datos.'}
+else try{load(saved?.length?saved:BASE);pie(!!saved?.length);if(saved?.length){$('orig').hidden=false;$('msg').textContent=`Viendo el último Excel que cargaste, hasta la semana ${labY(weeks.at(-1))}.`}}catch{load(BASE);pie(false)}
+}
+// ingreso con clave: los datos solo llegan cuando Google la reconoce
+{
+const API='https://script.google.com/macros/s/AKfycbyK9FfORFINRiCQDJdPN1GlJLvDFPdTRmjsrIBkqxlg6iNvgDTLCjpfD2YcJyT6B0Qm/exec',TK='impronta-oidio-sesion',$=i=>document.getElementById(i);
+const pedir=async o=>{const r=await fetch(API,{method:'POST',body:JSON.stringify(o)});if(!r.ok)throw 0;return r.json()};
+const guardado=()=>{try{return sessionStorage.getItem(TK)}catch{return null}};
+let token=guardado();
+const MSG={formato:'La clave debe tener 8 números.',dni:'Esta clave no tiene acceso. Revísala o pide que te agreguen.',bloqueado:'Hubo muchos intentos fallidos. Espera 10 minutos y vuelve a intentar.',sesion:'Tu sesión terminó. Ingresa otra vez tu clave.'};
+const f=$('login').querySelector('form'),b=f.querySelector('button'),decir=(t,mal)=>{$('lm').textContent=t;$('lm').className=mal?'mal':''};
+const ocupado=v=>{b.disabled=v;$('dni').readOnly=v};
+const abrir=r=>{$('yo').textContent=r.nombre;$('dni').value='';document.body.classList.remove('fuera');iniciar(r.datos)};
+const fuera=()=>{try{sessionStorage.removeItem(TK);localStorage.removeItem('impronta-oidio-excel')}catch{}location.reload()};
+$('dni').oninput=e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,8)};
+f.onsubmit=async e=>{e.preventDefault();if(b.disabled)return;const dni=$('dni').value;if(dni.length!==8){decir(MSG.formato,true);$('dni').focus();return}
+ ocupado(true);decir('Verificando…');
+ try{const r=await pedir({accion:'entrar',dni,equipo:matchMedia('(pointer:coarse)').matches?'Celular':'Computadora'});
+  if(r.ok){token=r.token;try{sessionStorage.setItem(TK,token)}catch{}decir('');abrir(r)}else{decir(MSG[r.error]||'No se pudo verificar. Intenta otra vez.',true);$('dni').select()}
+ }catch{decir('No hay conexión con el servicio. Intenta otra vez.',true)}ocupado(false)};
+$('salir').onclick=async()=>{$('salir').disabled=true;try{await pedir({accion:'salir',token})}catch{}fuera()};
+if(token){ocupado(true);decir('Abriendo…');pedir({accion:'seguir',token}).then(r=>{if(r.ok){decir('');abrir(r)}else{try{sessionStorage.removeItem(TK)}catch{}decir(MSG[r.error]||'Ingresa otra vez tu clave.')}}).catch(()=>decir('No hay conexión con el servicio. Intenta otra vez.',true)).finally(()=>ocupado(false))}
+else $('dni').focus();
+}</script></body></html>
